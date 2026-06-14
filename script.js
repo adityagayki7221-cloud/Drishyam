@@ -717,6 +717,7 @@ function initProductDetailModal() {
   var slideCount = 0, autoTimer = null, resumeTimer = null;
   var autoScrolling = false, autoScrollTimer = null;
   var jumping = false;
+  var preloaded = [];
 
   function stopAuto() {
     if (autoTimer) { clearInterval(autoTimer); autoTimer = null; }
@@ -730,8 +731,17 @@ function initProductDetailModal() {
       autoScrolling = true;
       slider.scrollBy({ left: slider.offsetWidth, behavior: 'smooth' });
       if (autoScrollTimer) clearTimeout(autoScrollTimer);
-      autoScrollTimer = setTimeout(function() { autoScrolling = false; }, 800);
-    }, 4000);
+      autoScrollTimer = setTimeout(function() { autoScrolling = false; }, 500);
+    }, 3000);
+  }
+
+  function preloadImages(images) {
+    preloaded = [];
+    for (var pi = 0; pi < images.length; pi++) {
+      var img = new Image();
+      img.src = images[pi];
+      preloaded.push(img);
+    }
   }
 
   function initSlider(images) {
@@ -742,6 +752,8 @@ function initProductDetailModal() {
 
     slideCount = images.length;
     if (slideCount < 1) { track.innerHTML = ''; return; }
+
+    preloadImages(images);
 
     var html = '';
     if (slideCount > 1) {
@@ -819,16 +831,18 @@ function initProductDetailModal() {
   }
   var arrowL = pdm.querySelector('.pdm-arrow-left');
   var arrowR = pdm.querySelector('.pdm-arrow-right');
-  if (arrowL) arrowL.addEventListener('click', function() {
+  function goPrev() {
     if (slideCount < 2) return;
     userInteracted();
     slider.scrollBy({ left: -slider.offsetWidth, behavior: 'smooth' });
-  });
-  if (arrowR) arrowR.addEventListener('click', function() {
+  }
+  function goNext() {
     if (slideCount < 2) return;
     userInteracted();
     slider.scrollBy({ left: slider.offsetWidth, behavior: 'smooth' });
-  });
+  }
+  if (arrowL) arrowL.addEventListener('click', goPrev);
+  if (arrowR) arrowR.addEventListener('click', goNext);
 
   /* ── open ── */
   document.addEventListener('click', function(e) {
@@ -872,7 +886,10 @@ function initProductDetailModal() {
   if (cb) cb.addEventListener('click', closePD);
   pdm.addEventListener('click', function(e) { if (e.target === pdm) closePD(); });
   document.addEventListener('keydown', function(e) {
-    if (e.key === 'Escape' && pdm.classList.contains('active')) closePD();
+    if (!pdm.classList.contains('active')) return;
+    if (e.key === 'Escape') closePD();
+    if (e.key === 'ArrowLeft') { e.preventDefault(); goPrev(); }
+    if (e.key === 'ArrowRight') { e.preventDefault(); goNext(); }
   });
 }
 
